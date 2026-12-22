@@ -60,10 +60,10 @@ public class UCConfig {
         if (!protections.exists()) {
             UCUtil.saveResource("/assets/ultimatechat/protections.yml", new File(UChat.get().getDataFolder(), "protections.yml"));
             plugin.getUCLogger().info("Created protections file: " + protections.getPath());
-
-            //load protections file
-            Prots = updateFile(protections);
         }
+
+        //load protections file (always, so an existing file is not overwritten with an empty config on save)
+        Prots = updateFile(protections);
 
         //------------------------------ Add default Values ----------------------------//
 
