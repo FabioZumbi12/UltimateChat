@@ -874,7 +874,7 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
                 e.setCancelled(true);
                 if (!ch.compatCancelChatEvent()){
                     AsyncPlayerChatEvent newEvent = new AsyncPlayerChatEvent(true, e.getPlayer(), e.getMessage(), new HashSet<>());
-                    Bukkit.getPluginManager().callEvent(newEvent);
+                    Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> Bukkit.getPluginManager().callEvent(newEvent));
                 }
             }
         }
@@ -945,7 +945,7 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
             e.setCancelled(true);
             if (!ch.compatCancelChatEvent()){
                 AsyncPlayerChatEvent newEvent = new AsyncPlayerChatEvent(true, e.getPlayer(), e.getMessage(), new HashSet<>());
-                Bukkit.getPluginManager().callEvent(newEvent);
+                Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> Bukkit.getPluginManager().callEvent(newEvent));
             }
         }
     }
@@ -1155,11 +1155,12 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> tab = new ArrayList<>();
         if (command.getName().equals("tell") || command.getName().equals("channel")) {
-            if (args.length > 0) {
-                for (String arg : args) {
-                    if (Bukkit.getPlayer(arg) != null) {
-                        if (!(sender instanceof Player) || ((Player)sender).canSee(Bukkit.getPlayer(arg)))
-                            tab.add(Bukkit.getPlayer(arg).getName());
+            if (args.length == 1) {
+                String prefix = args[0].toLowerCase();
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    if (online.getName().toLowerCase().startsWith(prefix)
+                            && (!(sender instanceof Player) || ((Player) sender).canSee(online))) {
+                        tab.add(online.getName());
                     }
                 }
             }

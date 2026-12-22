@@ -346,7 +346,7 @@ public class UltimateFancy implements Listener {
             for (Component base : workingGroup) {
                 Component withExtras = base;
                 for (ExtraElement ex : pendentElements) {
-                    if (ex.type == ExtraElement.Type.CLICK) {
+                    if (ex.type == ExtraElement.Type.CLICK || ex.type == ExtraElement.Type.CLICK_SUGGEST || ex.type == ExtraElement.Type.CLICK_URL) {
                         withExtras = applyClick(withExtras, ex.type, ex.clickPayload);
                     } else if (ex.type == ExtraElement.Type.HOVER_TEXT) {
                         withExtras = applyHoverText(withExtras, ex.hoverComponent);
@@ -366,8 +366,9 @@ public class UltimateFancy implements Listener {
         try {
             return switch (kind) {
                 case CLICK -> base.clickEvent(ClickEvent.runCommand(payload));
-                case HOVER_TEXT -> base.clickEvent(ClickEvent.suggestCommand(payload));
-                default -> base.clickEvent(ClickEvent.openUrl(URI.create(payload).toURL()));
+                case CLICK_SUGGEST -> base.clickEvent(ClickEvent.suggestCommand(payload));
+                case CLICK_URL -> base.clickEvent(ClickEvent.openUrl(URI.create(payload).toURL()));
+                default -> base;
             };
         } catch (Throwable ignored) {
         }
@@ -406,12 +407,12 @@ public class UltimateFancy implements Listener {
     }
 
     public UltimateFancy clickSuggestCmd(String cmd) {
-        pendentElements.add(ExtraElement.click(cmd));
+        pendentElements.add(ExtraElement.clickSuggest(cmd));
         return this;
     }
 
     public UltimateFancy clickOpenURL(URL url) {
-        pendentElements.add(ExtraElement.click(url.toString()));
+        pendentElements.add(ExtraElement.clickUrl(url.toString()));
         return this;
     }
 
@@ -499,7 +500,7 @@ public class UltimateFancy implements Listener {
     }
 
     static class ExtraElement {
-        enum Type { CLICK, HOVER_TEXT, HOVER_ITEM }
+        enum Type { CLICK, CLICK_SUGGEST, CLICK_URL, HOVER_TEXT, HOVER_ITEM }
 
         final Type type;
 
@@ -514,6 +515,18 @@ public class UltimateFancy implements Listener {
 
         static ExtraElement click(String payload) {
             ExtraElement e = new ExtraElement(Type.CLICK);
+            e.clickPayload = payload;
+            return e;
+        }
+
+        static ExtraElement clickSuggest(String payload) {
+            ExtraElement e = new ExtraElement(Type.CLICK_SUGGEST);
+            e.clickPayload = payload;
+            return e;
+        }
+
+        static ExtraElement clickUrl(String payload) {
+            ExtraElement e = new ExtraElement(Type.CLICK_URL);
             e.clickPayload = payload;
             return e;
         }

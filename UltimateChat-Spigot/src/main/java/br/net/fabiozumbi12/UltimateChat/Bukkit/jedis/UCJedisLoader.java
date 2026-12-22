@@ -131,8 +131,11 @@ public class UCJedisLoader {
                 if (!receiver.getName().equals(tellReceiver) && !receiver.equals(sender) &&
                         UChat.get().isSpy.contains(receiver.getName()) && UCPerms.hasSpyPerm(receiver, "private")) {
                     String spyformat = UChat.get().getUCConfig().getString("general.spy-format");
-
-                    spyformat = spyformat.replace("{output}", UChatColor.stripColor(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toOldFormat()));
+                    UCChannel tellChannel = new UCChannel("tell");
+                    spyformat = spyformat.replace("{channel}", tellChannel.getName())
+                            .replace("{ch-name}", tellChannel.getName())
+                            .replace("{ch-alias}", tellChannel.getAlias())
+                            .replace("{output}", UChatColor.stripColor(UCMessages.sendMessage(sender, tellReceiver, msg, tellChannel).toOldFormat()));
                     receiver.sendMessage(UChatColor.translateAlternateColorCodes(spyformat));
                 }
             }
