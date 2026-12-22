@@ -169,94 +169,92 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
 
             // Channel commands
             if (cmd.getName().equalsIgnoreCase("channel")) {
-                Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                    if (args.length == 0) {
-                        UCChannel ch = UChat.get().getChannel(label);
-                        if (ch != null) {
-                            addPlayerToChannel(ch, p);
-                        } else {
-                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.dontexist").replace("{channel}", label));
-                        }
-                        return;
+                if (args.length == 0) {
+                    UCChannel ch = UChat.get().getChannel(label);
+                    if (ch != null) {
+                        addPlayerToChannel(ch, p);
                     } else {
-                        UCChannel ch = UChat.get().getChannel(label);
-                        StringBuilder msgBuild = new StringBuilder();
-                        for (String arg : args) {
-                            msgBuild.append(" ").append(arg);
-                        }
-                        String msg = msgBuild.substring(1);
-                        if (ch != null) {
-                            sendMessageToPlayer(ch, p, args, msg);
-                            return;
-                        }
+                        UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.dontexist").replace("{channel}", label));
                     }
+                    return true;
+                } else {
+                    UCChannel ch = UChat.get().getChannel(label);
+                    StringBuilder msgBuild = new StringBuilder();
+                    for (String arg : args) {
+                        msgBuild.append(" ").append(arg);
+                    }
+                    String msg = msgBuild.substring(1);
+                    if (ch != null) {
+                        sendMessageToPlayer(ch, p, args, msg);
+                        return true;
+                    }
+                }
 
-                    //if /ch or /channel
-                    if (label.equalsIgnoreCase("ch") || label.equalsIgnoreCase("channel")) {
-                        if (args.length == 1) {
-                            //ch list
-                            if (args[0].equalsIgnoreCase("list")) {
-                                UChat.get().getLang().sendMessage(p, "&7------------------------------------------");
-                                UltimateFancy fancy = new UltimateFancy(UChat.get());
-                                fancy.coloredText(UChat.get().getLang().get("help.channels.available").replace("{channels}", "")).next();
-                                boolean first = true;
-                                for (UCChannel ch : UChat.get().getChannels().values()) {
-                                    if (UCPerms.channelReadPerm(p, ch) && ch.availableInWorld(p.getWorld())) {
-                                        if (first) {
-                                            fancy.coloredText(ch.getColor() + ch.getName() + "&a");
-                                            first = false;
-                                        } else {
-                                            fancy.coloredText(", " + ch.getColor() + ch.getName() + "&a");
-                                        }
-                                        fancy.hoverShowText(ch.getColor() + "Alias: " + ch.getAlias())
-                                                .clickRunCmd("/" + ch.getAlias())
-                                                .next();
+                //if /ch or /channel
+                if (label.equalsIgnoreCase("ch") || label.equalsIgnoreCase("channel")) {
+                    if (args.length == 1) {
+                        //ch list
+                        if (args[0].equalsIgnoreCase("list")) {
+                            UChat.get().getLang().sendMessage(p, "&7------------------------------------------");
+                            UltimateFancy fancy = new UltimateFancy(UChat.get());
+                            fancy.coloredText(UChat.get().getLang().get("help.channels.available").replace("{channels}", "")).next();
+                            boolean first = true;
+                            for (UCChannel ch : UChat.get().getChannels().values()) {
+                                if (UCPerms.channelReadPerm(p, ch) && ch.availableInWorld(p.getWorld())) {
+                                    if (first) {
+                                        fancy.coloredText(ch.getColor() + ch.getName() + "&a");
+                                        first = false;
+                                    } else {
+                                        fancy.coloredText(", " + ch.getColor() + ch.getName() + "&a");
                                     }
+                                    fancy.hoverShowText(ch.getColor() + "Alias: " + ch.getAlias())
+                                            .clickRunCmd("/" + ch.getAlias())
+                                            .next();
                                 }
-                                fancy.send(p);
-                                UChat.get().getLang().sendMessage(p, "&7------------------------------------------");
-                                return;
                             }
-
-                            UCChannel ch = UChat.get().getChannel(args[0]);
-                            if (ch == null) {
-                                UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.dontexist").replace("{channel}", args[0]));
-                                return;
-                            }
-                            if (!UCPerms.channelReadPerm(p, ch) && !UCPerms.channelWritePerm(p, ch)) {
-                                UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.nopermission").replace("{channel}", ch.getName()));
-                                return;
-                            }
-                            if (!ch.availableInWorld(p.getWorld())) {
-                                UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.notavailable").replace("{channel}", ch.getName()));
-                                return;
-                            }
-                            if (!ch.canLock()) {
-                                UChat.get().getLang().sendMessage(p, "help.channels.send");
-                                return;
-                            }
-                            if (ch.isMember(p)) {
-                                UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.alreadyon").replace("{channel}", ch.getName()));
-                                return;
-                            }
-                            if (!ch.getPassword().isEmpty()) {
-                                UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.password").replace("{channel}", ch.getAlias()));
-                                return;
-                            }
-
-                            //listen change channel event
-                            PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, UChat.get().getPlayerChannel(p), ch);
-                            Bukkit.getPluginManager().callEvent(postEvent);
-                            if (postEvent.isCancelled()) {
-                                return;
-                            }
-                            ch.addMember(p);
-                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.entered").replace("{channel}", ch.getName()));
-                            return;
+                            fancy.send(p);
+                            UChat.get().getLang().sendMessage(p, "&7------------------------------------------");
+                            return true;
                         }
+
+                        UCChannel ch = UChat.get().getChannel(args[0]);
+                        if (ch == null) {
+                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.dontexist").replace("{channel}", args[0]));
+                            return true;
+                        }
+                        if (!UCPerms.channelReadPerm(p, ch) && !UCPerms.channelWritePerm(p, ch)) {
+                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.nopermission").replace("{channel}", ch.getName()));
+                            return true;
+                        }
+                        if (!ch.availableInWorld(p.getWorld())) {
+                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.notavailable").replace("{channel}", ch.getName()));
+                            return true;
+                        }
+                        if (!ch.canLock()) {
+                            UChat.get().getLang().sendMessage(p, "help.channels.send");
+                            return true;
+                        }
+                        if (ch.isMember(p)) {
+                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.alreadyon").replace("{channel}", ch.getName()));
+                            return true;
+                        }
+                        if (!ch.getPassword().isEmpty()) {
+                            UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.password").replace("{channel}", ch.getAlias()));
+                            return true;
+                        }
+
+                        //listen change channel event
+                        PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, UChat.get().getPlayerChannel(p), ch);
+                        Bukkit.getPluginManager().callEvent(postEvent);
+                        if (postEvent.isCancelled()) {
+                            return true;
+                        }
+                        ch.addMember(p);
+                        UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.entered").replace("{channel}", ch.getName()));
+                        return true;
                     }
-                    sendChannelHelp(p);
-                });
+                }
+                sendChannelHelp(p);
                 return true;
             }
 
