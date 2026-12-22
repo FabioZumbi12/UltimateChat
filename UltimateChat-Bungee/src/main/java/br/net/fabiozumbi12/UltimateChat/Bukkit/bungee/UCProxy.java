@@ -27,7 +27,7 @@
 package br.net.fabiozumbi12.UltimateChat.Bukkit.bungee;
 
 import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.ComponentSerializer;
+import net.md_5.bungee.chat.ComponentSerializer;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.event.PluginMessageEvent;
 import net.md_5.bungee.api.plugin.Listener;
