@@ -68,9 +68,9 @@ import java.util.regex.Pattern;
  *   - No init/shutdown call is required: just create an instance with your plugin.
  *   - One instance per message, single thread: the builder is NOT thread-safe
  *     and must not be shared between threads or reused for another message.
- *   - text() interprets section-sign (\u00A7) codes and hex (&#RRGGBB, #RGB,
- *     \u00A7x\u00A7R\u00A7R\u00A7G\u00A7G\u00A7B\u00A7B); coloredText() also translates '&' codes first.
- *     hoverShowText() always translates '&' codes.
+ *   - text() interprets section-sign (\u00A7) codes and hex (&amp;#RRGGBB, #RGB,
+ *     \u00A7x\u00A7R\u00A7R\u00A7G\u00A7G\u00A7B\u00A7B); coloredText() also translates '&amp;' codes first.
+ *     hoverShowText() always translates '&amp;' codes.
  *
  * Author: FabioZumbi12 (refactor)
  */
