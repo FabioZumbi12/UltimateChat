@@ -36,6 +36,10 @@ public class UChatColor {
     public static final String HEX_PATTERN = "&?#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})";
 
     public static String stripColor(String text) {
+        // Remove hex sequences first: ChatColor.stripColor alone can leave
+        // the "§x" marker or the digits of a "§#RRGGBB" behind.
+        text = text.replaceAll("(?i)§x(§[0-9A-F]){6}", "");
+        text = text.replaceAll("(?i)§#[0-9A-F]{6}", "");
         text = ChatColor.stripColor(text);
         text = text.replaceAll(HEX_PATTERN, "");
         return text;
@@ -43,11 +47,25 @@ public class UChatColor {
 
     public static String translateAlternateColorCodes(String text) {
         Matcher matcher = Pattern.compile(HEX_PATTERN).matcher(text);
+        StringBuilder buffer = new StringBuilder();
         while (matcher.find()) {
-            String toReplace = matcher.group(0);
             String find = matcher.group(1);
-            text = text.replace(toReplace, "§#"+find);
+            if (find.length() == 3) {
+                find = "" + find.charAt(0) + find.charAt(0)
+                        + find.charAt(1) + find.charAt(1)
+                        + find.charAt(2) + find.charAt(2);
+            }
+            // BungeeCord hex (§x§R§R§G§G§B§B) is the form Bukkit/Paper and
+            // the console understand. The old "§#RRGGBB" output was only
+            // parsed by UltimateFancy and showed up broken everywhere else
+            // (spy messages, console, plain sendMessage calls).
+            StringBuilder hex = new StringBuilder("§x");
+            for (char digit : find.toCharArray()) {
+                hex.append('§').append(digit);
+            }
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(hex.toString()));
         }
-        return ChatColor.translateAlternateColorCodes('&',text);
+        matcher.appendTail(buffer);
+        return ChatColor.translateAlternateColorCodes('&', buffer.toString());
     }
 }

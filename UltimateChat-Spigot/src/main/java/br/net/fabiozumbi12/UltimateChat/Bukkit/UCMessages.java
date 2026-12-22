@@ -177,7 +177,10 @@ public class UCMessages {
                         if (!receiver.equals(sender) && !receivers.contains(receiver) && !receivers.contains(sender) &&
                                 (UChat.get().isSpy.contains(receiver.getName()) && UCPerms.hasSpyPerm(receiver, ch.getName()) && !UCPerms.hasPermission(sender, "uchat.chat-spy.bypass"))) {
                             String spyformat = UChat.get().getUCConfig().getString("general.spy-format");
-                            spyformat = spyformat.replace("{output}", UChatColor.stripColor(sendMessage(sender, receiver, finalEvmsg, ch).toOldFormat()));
+                            spyformat = spyformat.replace("{channel}", ch.getName())
+                                    .replace("{ch-name}", ch.getName())
+                                    .replace("{ch-alias}", ch.getAlias())
+                                    .replace("{output}", UChatColor.stripColor(sendMessage(sender, receiver, finalEvmsg, ch).toOldFormat()));
                             receiver.sendMessage(UChatColor.translateAlternateColorCodes(spyformat));
                         }
                     }
@@ -210,7 +213,10 @@ public class UCMessages {
                             if (isIgnoringPlayers(tellReceiver.getName(), sender.getName())) {
                                 spyformat = UChat.get().getLang().get("chat.ignored") + spyformat;
                             }
-                            spyformat = spyformat.replace("{output}", UChatColor.stripColor(sendMessage(sender, tellReceiver, finalEvmsg, ch).toOldFormat()));
+                            spyformat = spyformat.replace("{channel}", ch.getName())
+                                    .replace("{ch-name}", ch.getName())
+                                    .replace("{ch-alias}", ch.getAlias())
+                                    .replace("{output}", UChatColor.stripColor(sendMessage(sender, tellReceiver, finalEvmsg, ch).toOldFormat()));
                             receiver.sendMessage(UChatColor.translateAlternateColorCodes(spyformat));
                         }
                     }
@@ -403,12 +409,17 @@ public class UCMessages {
                 }
 
                 if (tag.equals("message") && (!msg.equals(mention(sender, (CommandSender) receiver, msg)) || msg.contains(UChat.get().getUCConfig().getString("general.item-hand.placeholder")))) {
+                    // @hand with empty hand or blacklisted item: drop the placeholder so the
+                    // message itself is still shown, just without the item hover
+                    if (ch.allowHand() && UChat.get().getUCConfig().getBoolean("general.item-hand.enable") && msg.contains(UChat.get().getUCConfig().getString("general.item-hand.placeholder")) && sender instanceof Player && UCPerms.hasPerm(sender, "chat.hand")
+                            && (((Player) sender).getItemInHand().getType().equals(Material.AIR) || UChat.get().getUCConfig().hasBlackListed(((Player) sender).getItemInHand()))) {
+                        msg = msg.replace(UChat.get().getUCConfig().getString("general.item-hand.placeholder"), "");
+                    }
                     tooltip = new StringBuilder(formatTags("", tooltip.toString(), sender, receiver, msg, ch));
                     format = formatTags(tag, format, sender, receiver, msg, ch);
 
                     if (ch.allowHand() && UChat.get().getUCConfig().getBoolean("general.item-hand.enable") && msg.contains(UChat.get().getUCConfig().getString("general.item-hand.placeholder")) && sender instanceof Player && UCPerms.hasPerm(sender, "chat.hand")) {
-                        if (!((Player) sender).getItemInHand().getType().equals(Material.AIR) && !UChat.get().getUCConfig().hasBlackListed(((Player) sender).getItemInHand()))
-                            fanci.text(format).hoverShowItem(((Player) sender).getItemInHand()).next();
+                        fanci.text(format).hoverShowItem(((Player) sender).getItemInHand()).next();
                     } else if (!msg.equals(mention(sender, (CommandSender) receiver, msg)) && !UChat.get().getUCConfig().getString("mention.hover-message").isEmpty() && msg.toLowerCase().contains(((CommandSender) receiver).getName().toLowerCase())) {
                         tooltip = new StringBuilder(formatTags("", UChat.get().getUCConfig().getString("mention.hover-message"), sender, receiver, msg, ch));
                         fanci.text(format).hoverShowText(tooltip.toString()).next();
@@ -447,7 +458,7 @@ public class UCMessages {
             tooltip = new StringBuilder(formatTags("", tooltip.toString(), sender, receiver, msg, ch));
 
             if (tooltip.length() > 0) {
-                fanci.text(format).hoverShowText(tooltip.toString()).next();
+                fanci.text(prefix).hoverShowText(tooltip.toString()).next();
             } else {
                 fanci.text(prefix).next();
             }
@@ -489,6 +500,18 @@ public class UCMessages {
 
     @SuppressWarnings("deprecation")
     public static String formatTags(String tag, String text, Object cmdSender, Object receiver, String msg, UCChannel ch) {
+        if (tag.equals("message") && (text.contains("{ch-color}") || text.contains("{ch-name}") || text.contains("{ch-alias}"))) {
+            // Resolve the channel placeholders of the configured format itself
+            // (e.g. tags.message.format: "{ch-color}{message}") before the
+            // player message is inserted below. The early return for
+            // enable-tags-on-messages=false further down used to skip this,
+            // so the channel color never reached the message body; resolving
+            // before insertion also keeps a player typing "{ch-color}" from
+            // triggering the replacement.
+            text = text.replace("{ch-color}", UChatColor.translateAlternateColorCodes(ch.getColor()))
+                    .replace("{ch-name}", ch.getName())
+                    .replace("{ch-alias}", ch.getAlias());
+        }
         if (receiver instanceof CommandSender && tag.equals("message")) {
             text = text.replace("{message}", mention(cmdSender, (CommandSender) receiver, msg));
         } else {
@@ -500,7 +523,7 @@ public class UCMessages {
         if (tag.equals("message") && !UChat.get().getUCConfig().getBoolean("general.enable-tags-on-messages")) {
             return text;
         }
-        text = text.replace("{ch-color}", ch.getColor())
+        text = text.replace("{ch-color}", UChatColor.translateAlternateColorCodes(ch.getColor()))
                 .replace("{ch-name}", ch.getName())
                 .replace("{ch-alias}", ch.getAlias());
 
@@ -719,11 +742,11 @@ public class UCMessages {
         }
 
         //remove blank items
-        text = text.replaceAll("\\{.*\\}", "");
+        text = text.replaceAll("\\{.*?\\}", "");
 
         //remove remain PlaceholderAPI
         if (UChat.get().getUCConfig().getBoolean("general.remove-unnused-placeholderapi")) {
-            text = text.replaceAll("\\%.*\\%", "");
+            text = text.replaceAll("\\%.*?\\%", "");
         }
 
         if (!tag.equals("message")) {

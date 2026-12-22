@@ -26,6 +26,8 @@
 
 package br.net.fabiozumbi12.UltimateChat.Bukkit.bungee;
 
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.chat.ComponentSerializer;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.event.PluginMessageEvent;
 import net.md_5.bungee.api.plugin.Listener;
@@ -62,7 +64,18 @@ public class UCProxy extends Plugin implements Listener {
         } catch (IOException ex) {
             ex.printStackTrace();
         }
+        getLogger().info("[" + id + "][" + ch + "] " + toPlainText(json));
         sendMessage(ch, json, id);
+    }
+
+    private static String toPlainText(String json) {
+        try {
+            return BaseComponent.toPlainText(ComponentSerializer.parse(json)).replace('\n', ' ').replace('\r', ' ');
+        } catch (Exception ex) {
+            // Not a valid component (e.g. payload from an old/broken sender):
+            // log it raw so it stays visible instead of disappearing.
+            return String.valueOf(json).replace('\n', ' ').replace('\r', ' ');
+        }
     }
 
     public void sendMessage(String ch, String json, String id) {

@@ -70,7 +70,8 @@ public class ChatChannel extends JedisPubSub {
                 }
 
                 if (channel.equals("tellsend")) {
-                    String[] msgc = message.split("\\$");
+                    // Limit the split so '$' inside the JSON payload is kept intact
+                    String[] msgc = message.split("\\$", 3);
 
                     String id = msgc[0];
                     String tellrec = msgc[1];
@@ -96,7 +97,8 @@ public class ChatChannel extends JedisPubSub {
                 }
 
                 if (!channel.equals("generic")) {
-                    String[] msgc = message.split("\\$");
+                    // Limit the split so '$' inside the JSON payload is kept intact
+                    String[] msgc = message.split("\\$", 2);
 
                     String id = msgc[0];
                     String messagef = msgc[1];
@@ -121,7 +123,8 @@ public class ChatChannel extends JedisPubSub {
                     }
                     Bukkit.getConsoleSender().sendMessage(UCUtil.colorize("&7Redis message to channel " + ch.getName() + " from: " + id));
                 } else {
-                    String[] msgc = message.split("\\$");
+                    // Limit the split so '$' inside the JSON payload is kept intact
+                    String[] msgc = message.split("\\$", 2);
 
                     String id = msgc[0];
                     String messagef = msgc[1];

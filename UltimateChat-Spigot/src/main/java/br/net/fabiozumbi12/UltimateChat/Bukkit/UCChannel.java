@@ -37,6 +37,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Map.Entry;
 
 /**
@@ -48,7 +49,7 @@ public class UCChannel {
     private final List<String> ignoring = new ArrayList<>();
     private final List<String> mutes = new ArrayList<>();
     private final Properties properties = new Properties();
-    private List<String> members = new ArrayList<>();
+    private List<String> members = new CopyOnWriteArrayList<>();
 
     @Deprecated()
     public UCChannel(String name, String alias, boolean worlds, int dist, String color, String builder, boolean focus, boolean receiversMsg, double cost, boolean isbungee, boolean hand, boolean ownBuilder, boolean isAlias, String aliasSender, String aliasCmd, List<String> availableWorlds, String ddchannel, String ddmode, String ddmcformat, String mcddformat, String ddhover, boolean ddallowcmds, boolean lock, boolean dynenable, String mcdynformat, String dynmcformat, boolean chatEvent) {
@@ -240,7 +241,7 @@ public class UCChannel {
     }
 
     public void setMembers(List<String> members) {
-        this.members = members;
+        this.members = new CopyOnWriteArrayList<>(members);
     }
 
     public void clearMembers() {

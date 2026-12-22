@@ -137,20 +137,24 @@ public class UCJedisLoader {
                 if (!receiver.getName().equals(tellReceiver) && !receiver.equals(sender) &&
                         UChat.get().isSpy.contains(receiver.getName()) && UCPerms.hasSpyPerm(receiver, "private")) {
                     String spyformat = UChat.get().getUCConfig().getString("general.spy-format");
-
-                    spyformat = spyformat.replace("{output}", UChatColor.stripColor(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toOldFormat()));
+                    UCChannel tellChannel = new UCChannel("tell");
+                    spyformat = spyformat.replace("{channel}", tellChannel.getName())
+                            .replace("{ch-name}", tellChannel.getName())
+                            .replace("{ch-alias}", tellChannel.getAlias())
+                            .replace("{output}", UChatColor.stripColor(UCMessages.sendMessage(sender, tellReceiver, msg, tellChannel).toOldFormat()));
                     receiver.sendMessage(UChatColor.translateAlternateColorCodes(spyformat));
                 }
             }
         }
 
-        fancy.appendString(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toString());
+        fancy.appendString(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toJson());
         tellPlayers.put(tellReceiver, sender.getName());
 
         if (Arrays.asList(channels).contains("tellsend")) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                try (Jedis jedis = pool.getResource()) {
-                    jedis.publish("tellsend", thisId + "$" + tellReceiver + "$" + fancy.toString());
+                Jedis jedis = pool.getResource();
+                try {
+                    jedis.publish("tellsend", thisId + "$" + tellReceiver + "$" + fancy.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }
@@ -161,8 +165,9 @@ public class UCJedisLoader {
     public void sendRawMessage(UltimateFancy value) {
         if (Arrays.asList(channels).contains("generic")) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                try (Jedis jedis = pool.getResource()) {
-                    jedis.publish("generic", thisId + "$" + value.toString());
+                Jedis jedis = pool.getResource();
+                try {
+                    jedis.publish("generic", thisId + "$" + value.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }
@@ -174,8 +179,9 @@ public class UCJedisLoader {
 
         if (Arrays.asList(channels).contains(channel)) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                try (Jedis jedis = pool.getResource()) {
-                    jedis.publish(channel, thisId + "$" + value.toString());
+                Jedis jedis = pool.getResource();
+                try {
+                    jedis.publish(channel, thisId + "$" + value.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }
