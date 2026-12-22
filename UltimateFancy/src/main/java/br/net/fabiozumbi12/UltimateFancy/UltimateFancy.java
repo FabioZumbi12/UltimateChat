@@ -65,8 +65,12 @@ import java.util.regex.Pattern;
  * - SNBT for hover items via reflection (keeps compatibility)
  *
  * NOTE:
- *   - Before using UltimateFancy you MUST call UltimateFancy.init(plugin)
- *   - At plugin disable call UltimateFancy.shutdown()
+ *   - No init/shutdown call is required: just create an instance with your plugin.
+ *   - One instance per message, single thread: the builder is NOT thread-safe
+ *     and must not be shared between threads or reused for another message.
+ *   - text() interprets section-sign (\u00A7) codes and hex (&#RRGGBB, #RGB,
+ *     \u00A7x\u00A7R\u00A7R\u00A7G\u00A7G\u00A7B\u00A7B); coloredText() also translates '&' codes first.
+ *     hoverShowText() always translates '&' codes.
  *
  * Author: FabioZumbi12 (refactor)
  */
@@ -150,7 +154,8 @@ public class UltimateFancy implements Listener {
     }
 
     public List<Component> getWorkingElements() {
-        return this.workingGroup;
+        // Copy, like getStoredElements(): callers must not mutate builder state.
+        return new ArrayList<>(this.workingGroup);
     }
 
     public List<Component> getStoredElements() {
@@ -604,14 +609,24 @@ public class UltimateFancy implements Listener {
     static class UChatColor {
         public static final String HEX_PATTERN = "&?#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})";
 
+        // Pre-compiled: this runs on every colored message, never compile per call.
+        // Keep in sync with Bukkit/util/UChatColor (same behavior, two modules).
+        private static final Pattern HEX = Pattern.compile(HEX_PATTERN);
+        private static final Pattern BUNGEE_HEX = Pattern.compile("(?i)\u00A7x(\u00A7[0-9A-F]){6}");
+        private static final Pattern SECTION_HEX = Pattern.compile("(?i)\u00A7#[0-9A-F]{6}");
+
         public static String stripColor(String text) {
+            // Remove hex sequences first: ChatColor.stripColor alone can leave
+            // the section-x marker or the digits of a section-#RRGGBB behind.
+            text = BUNGEE_HEX.matcher(text).replaceAll("");
+            text = SECTION_HEX.matcher(text).replaceAll("");
             text = ChatColor.stripColor(text);
-            text = text.replaceAll(HEX_PATTERN, "");
+            text = HEX.matcher(text).replaceAll("");
             return text;
         }
 
         public static String translateAlternateColorCodes(String text) {
-            Matcher matcher = Pattern.compile(HEX_PATTERN).matcher(text);
+            Matcher matcher = HEX.matcher(text);
             StringBuilder buffer = new StringBuilder();
             while (matcher.find()) {
                 String find = matcher.group(1);

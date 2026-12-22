@@ -35,18 +35,24 @@ public class UChatColor {
 
     public static final String HEX_PATTERN = "&?#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})";
 
+    // Pre-compiled: this runs on every colored message, never compile per call.
+    // Keep in sync with the nested UChatColor inside UltimateFancy.
+    private static final Pattern HEX = Pattern.compile(HEX_PATTERN);
+    private static final Pattern BUNGEE_HEX = Pattern.compile("(?i)\u00A7x(\u00A7[0-9A-F]){6}");
+    private static final Pattern SECTION_HEX = Pattern.compile("(?i)\u00A7#[0-9A-F]{6}");
+
     public static String stripColor(String text) {
         // Remove hex sequences first: ChatColor.stripColor alone can leave
-        // the "§x" marker or the digits of a "§#RRGGBB" behind.
-        text = text.replaceAll("(?i)§x(§[0-9A-F]){6}", "");
-        text = text.replaceAll("(?i)§#[0-9A-F]{6}", "");
+        // the section-x marker or the digits of a section-#RRGGBB behind.
+        text = BUNGEE_HEX.matcher(text).replaceAll("");
+        text = SECTION_HEX.matcher(text).replaceAll("");
         text = ChatColor.stripColor(text);
-        text = text.replaceAll(HEX_PATTERN, "");
+        text = HEX.matcher(text).replaceAll("");
         return text;
     }
 
     public static String translateAlternateColorCodes(String text) {
-        Matcher matcher = Pattern.compile(HEX_PATTERN).matcher(text);
+        Matcher matcher = HEX.matcher(text);
         StringBuilder buffer = new StringBuilder();
         while (matcher.find()) {
             String find = matcher.group(1);
