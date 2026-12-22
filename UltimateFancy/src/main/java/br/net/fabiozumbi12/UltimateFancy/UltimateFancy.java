@@ -467,6 +467,56 @@ public class UltimateFancy implements Listener {
         return mergeComponents(constructor);
     }
 
+    /**
+     * Serialize this message as an Adventure JSON text component, the format
+     * expected by the proxy (bungee:uchat) and Redis transports and by
+     * {@link #appendString(String)} / {@link #sendJson(JavaPlugin, Player, String)}.
+     * Like {@link #send(CommandSender)} and {@link #toOldFormat()}, this finalizes
+     * the current working group (pending click/hover elements are applied).
+     */
+    public String toJson() {
+        return GsonComponentSerializer.gson().serialize(toComponent());
+    }
+
+    /**
+     * Deserialize a JSON text component produced by {@link #toJson()} and send it
+     * to a player through Adventure. This replaces the legacy {@code tellraw}
+     * command dispatch, whose JSON argument is no longer accepted as-is by
+     * Minecraft 1.21.5+ (text components moved to SNBT there). Invalid payloads
+     * are logged and dropped instead of being sent as a broken command.
+     */
+    public static void sendJson(JavaPlugin plugin, Player to, String json) {
+        if (plugin == null || to == null || json == null || json.isEmpty()) {
+            return;
+        }
+        try {
+            Component comp = GsonComponentSerializer.gson().deserialize(json);
+            UltimateFancy fancy = new UltimateFancy(plugin);
+            fancy.appendObject(comp);
+            fancy.send(to);
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Failed to deserialize chat component JSON, message dropped: " + t.getMessage());
+        }
+    }
+
+    /**
+     * Plain-text rendering of a JSON text component produced by {@link #toJson()},
+     * for console logging. Returns the raw payload when it cannot be parsed, so
+     * broken payloads stay visible in the log instead of disappearing.
+     */
+    public static String jsonToPlainText(String json) {
+        if (json == null || json.isEmpty()) {
+            return "";
+        }
+        try {
+            Component comp = GsonComponentSerializer.gson().deserialize(json);
+            String legacy = LegacyComponentSerializer.legacySection().serialize(comp);
+            return ChatColor.stripColor(legacy).replace('\n', ' ').replace('\r', ' ');
+        } catch (Throwable t) {
+            return json.replace('\n', ' ').replace('\r', ' ');
+        }
+    }
+
     private void performSend(Player to, Component comp) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             Audience aud = audiences.player(to);

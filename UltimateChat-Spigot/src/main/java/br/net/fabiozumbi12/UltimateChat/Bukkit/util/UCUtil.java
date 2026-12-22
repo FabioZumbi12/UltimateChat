@@ -101,12 +101,16 @@ public class UCUtil {
         });
     }
 
-    public static void sendTellRaw(final Player to, final CommandSender sender, final String command) {
+    /**
+     * Send a JSON text component (see {@link UltimateFancy#toJson()}) to a player.
+     * The component is deserialized and delivered through Adventure instead of
+     * dispatching a legacy {@code tellraw} command, whose JSON argument is no
+     * longer accepted as-is by Minecraft 1.21.5+. The {@code sender} parameter is
+     * kept for signature compatibility and is no longer used.
+     */
+    public static void sendTellRaw(final Player to, final CommandSender sender, final String json) {
         if (to != null && Bukkit.getOnlinePlayers().stream().anyMatch(p -> p.getName().equals(to.getName()))) {
-            Bukkit.getScheduler().callSyncMethod(UChat.get(), () -> {
-                UChat.get().getServer().dispatchCommand(sender, "tellraw " + to.getName() + " " +command);
-                return null;
-            });
+            Bukkit.getScheduler().runTask(UChat.get(), () -> UltimateFancy.sendJson(UChat.get(), to, json));
         }
     }
 
