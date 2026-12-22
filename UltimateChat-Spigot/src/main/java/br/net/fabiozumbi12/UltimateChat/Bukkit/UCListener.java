@@ -58,6 +58,31 @@ import java.util.*;
 public class UCListener implements CommandExecutor, Listener, TabCompleter {
 
 
+    /**
+     * PlayerChangeChannelEvent is an async event (super(true)), so it must not be
+     * fired from the main thread. The channel switch itself is applied synchronously
+     * by the caller (in packet order, fixing the switch delay of #342) and this
+     * event is fired asynchronously right after. If a listener cancels it, the
+     * switch is reverted on the main thread; note this makes cancellation
+     * post-hoc: a message sent in the brief window before the revert may already
+     * have gone to the new channel.
+     */
+    private void fireChangeChannelEvent(Player p, UCChannel from, UCChannel to, boolean revertOnCancel) {
+        PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, from, to);
+        Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
+            Bukkit.getPluginManager().callEvent(postEvent);
+            if (revertOnCancel && postEvent.isCancelled()) {
+                Bukkit.getScheduler().runTask(UChat.get(), () -> {
+                    if (from != null) {
+                        from.addMember(p);
+                    } else {
+                        to.removeMember(p);
+                    }
+                });
+            }
+        });
+    }
+
     private void addPlayerToChannel(UCChannel ch, Player p) {
         if (!UCPerms.channelReadPerm(p, ch) && !UCPerms.channelWritePerm(p, ch)) {
             UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.nopermission").replace("{channel}", ch.getName()));
@@ -80,15 +105,11 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
             return;
         }
 
-        //listen change channel event
-        PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, UChat.get().getPlayerChannel(p), ch);
-        Bukkit.getPluginManager().callEvent(postEvent);
-        if (postEvent.isCancelled()) {
-            return;
-        }
+        UCChannel from = UChat.get().getPlayerChannel(p);
         ch.addMember(p);
         UChat.get().tempChannels.remove(p.getName());
         UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.entered").replace("{channel}", ch.getName()));
+        fireChangeChannelEvent(p, from, ch, true);
     }
 
     private void sendMessageToPlayer(UCChannel ch, Player p, String[] args, String msg) {
@@ -116,15 +137,11 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
                 return;
             }
 
-            //listen change channel event
-            PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, UChat.get().getPlayerChannel(p), ch);
-            Bukkit.getPluginManager().callEvent(postEvent);
-            if (postEvent.isCancelled()) {
-                return;
-            }
+            UCChannel from = UChat.get().getPlayerChannel(p);
             ch.addMember(p);
             UChat.get().tempChannels.remove(p.getName());
             UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.entered").replace("{channel}", ch.getName()));
+            fireChangeChannelEvent(p, from, ch, true);
             return;
         }
 
@@ -243,14 +260,10 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
                             return true;
                         }
 
-                        //listen change channel event
-                        PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, UChat.get().getPlayerChannel(p), ch);
-                        Bukkit.getPluginManager().callEvent(postEvent);
-                        if (postEvent.isCancelled()) {
-                            return true;
-                        }
+                        UCChannel from = UChat.get().getPlayerChannel(p);
                         ch.addMember(p);
                         UChat.get().getLang().sendMessage(p, UChat.get().getLang().get("channel.entered").replace("{channel}", ch.getName()));
+                        fireChangeChannelEvent(p, from, ch, true);
                         return true;
                     }
                 }
@@ -396,9 +409,7 @@ public class UCListener implements CommandExecutor, Listener, TabCompleter {
                         toAdd.forEach(m -> {
                             UChat.get().getDefChannel(p.getWorld().getName()).addMember(m);
 
-                            //listen change channel event
-                            PlayerChangeChannelEvent postEvent = new PlayerChangeChannelEvent(p, null, UChat.get().getDefChannel(p.getWorld().getName()));
-                            Bukkit.getPluginManager().callEvent(postEvent);
+                            fireChangeChannelEvent(p, null, UChat.get().getDefChannel(p.getWorld().getName()), false);
                         });
 
                         UChat.get().getUCConfig().delChannel(ch);
