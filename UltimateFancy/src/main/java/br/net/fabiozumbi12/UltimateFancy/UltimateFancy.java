@@ -54,7 +54,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.net.URI;
 import java.net.URL;
 import java.util.*;
-import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,7 +76,6 @@ public class UltimateFancy implements Listener {
     private BukkitAudiences audiences;
 
     private final List<Component> constructor;
-    private HashMap<String, Boolean> lastFormats;
     private List<Component> workingGroup;
     private List<ExtraElement> pendentElements;
     private final JavaPlugin plugin;
@@ -86,7 +84,6 @@ public class UltimateFancy implements Listener {
         this.plugin = plugin;
         this.constructor = new ArrayList<>();
         this.workingGroup = new ArrayList<>();
-        this.lastFormats = new HashMap<>();
         this.pendentElements = new ArrayList<>();
 
         this.audiences = BukkitAudiences.create(plugin);
@@ -200,106 +197,116 @@ public class UltimateFancy implements Listener {
 
     private List<Component> parseColorsToComponents(String text) {
         List<Component> out = new ArrayList<>();
-        List<String> parts = splitVanillaColors(text);
-        for (String part : parts) {
-            Component c = buildComponentFromColoredPart(part);
-            if (c != null) out.add(c);
+        if (text == null || text.isEmpty()) return out;
+
+        // Legacy formatting is stateful: a color or decoration applies to all
+        // following text until another color or a reset replaces it. Keep that
+        // state while scanning, so e.g. "§#FF0000§l[Admin]" stays red and bold
+        // instead of losing the color at the §l boundary. The state is local to
+        // this call: separate text()/next() segments do not inherit from each
+        // other.
+        TextColor color = null;
+        Set<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
+        StringBuilder raw = new StringBuilder();
+
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+
+            // BungeeCord hex: §x§R§R§G§G§B§B
+            if (c == '§' && i + 14 <= text.length() && (text.charAt(i + 1) == 'x' || text.charAt(i + 1) == 'X')
+                    && isBungeeHex(text, i)) {
+                addStyledComponent(out, raw, color, decorations);
+                StringBuilder hex = new StringBuilder();
+                for (int k = 0; k < 6; k++) hex.append(text.charAt(i + 3 + 2 * k));
+                color = TextColor.color(Integer.parseInt(hex.toString(), 16));
+                decorations.clear();
+                i += 14;
+                continue;
+            }
+
+            // Hex: §#RRGGBB (older UChatColor output), &#RRGGBB or bare #RRGGBB,
+            // each also in the short #RGB form.
+            int hexStart = -1;
+            if ((c == '§' || c == '&') && i + 1 < text.length() && text.charAt(i + 1) == '#') {
+                hexStart = i + 2;
+            } else if (c == '#') {
+                hexStart = i + 1;
+            }
+            if (hexStart >= 0) {
+                int hexLength = hexLengthAt(text, hexStart);
+                if (hexLength > 0) {
+                    addStyledComponent(out, raw, color, decorations);
+                    String hex = text.substring(hexStart, hexStart + hexLength);
+                    if (hexLength == 3) {
+                        hex = "" + hex.charAt(0) + hex.charAt(0)
+                                + hex.charAt(1) + hex.charAt(1)
+                                + hex.charAt(2) + hex.charAt(2);
+                    }
+                    color = TextColor.color(Integer.parseInt(hex, 16));
+                    decorations.clear();
+                    i = hexStart + hexLength;
+                    continue;
+                }
+            }
+
+            // Legacy code: §<color>, §<decoration> or §r (reset)
+            if (c == '§' && i + 1 < text.length()) {
+                ChatColor cc = ChatColor.getByChar(Character.toLowerCase(text.charAt(i + 1)));
+                if (cc != null) {
+                    addStyledComponent(out, raw, color, decorations);
+                    if (cc == ChatColor.RESET) {
+                        color = null;
+                        decorations.clear();
+                    } else if (cc.isColor()) {
+                        // Vanilla: a color code also clears active decorations.
+                        color = mapNamedColor(cc);
+                        decorations.clear();
+                    } else {
+                        TextDecoration dec = mapDecoration(cc);
+                        if (dec != null) decorations.add(dec);
+                    }
+                    i += 2;
+                    continue;
+                }
+            }
+
+            raw.append(c);
+            i++;
         }
+        addStyledComponent(out, raw, color, decorations);
         return out;
     }
 
-    private List<String> splitVanillaColors(String text) {
-        List<String> vanillaColors = new ArrayList<>();
-        int hexCount = 0;
-        StringBuilder hexValue = new StringBuilder();
-        for (String vColor : text.split("(?=§)")) {
-            if (hexCount > 0) {
-                if (hexCount >= 7) {
-                    String lastValue = vanillaColors.get(vanillaColors.size() - 1);
-                    vanillaColors.set(vanillaColors.size() - 1, lastValue.replace("%uchathex-color%", hexValue.toString()));
-                    hexValue = new StringBuilder();
-                    hexCount = 0;
-                } else {
-                    if (vColor.startsWith("§")) {
-                        hexValue.append(vColor.replace("§", ""));
-                        hexCount++;
-                        continue;
-                    } else {
-                        String lastValue = vanillaColors.get(vanillaColors.size() - 1);
-                        vanillaColors.set(vanillaColors.size() - 1, lastValue.replace("#%uchathex-color%", ""));
-                        hexValue = new StringBuilder();
-                        hexCount = 0;
-                    }
-                }
-            }
-            if (vColor.startsWith("§x")) {
-                vanillaColors.add("#%uchathex-color%" + vColor.replaceAll("§x", ""));
-                hexCount = 1;
-                continue;
-            }
-            if (vColor.startsWith("§#")) {
-                vColor = vColor.substring(1);
-            }
-            vanillaColors.add(vColor);
-        }
-        return vanillaColors;
+    private void addStyledComponent(List<Component> out, StringBuilder raw, TextColor color, Set<TextDecoration> decorations) {
+        if (raw.length() == 0) return;
+        Component comp = Component.text(raw.toString());
+        if (color != null) comp = comp.color(color);
+        for (TextDecoration dec : decorations) comp = comp.decorate(dec);
+        out.add(comp);
+        raw.setLength(0);
     }
 
-    private Component buildComponentFromColoredPart(String part) {
-        try {
-            Matcher m = Pattern.compile("#[A-Fa-f0-9]{6}|#[A-Fa-f0-9]{3}").matcher(part);
-            String rawText;
-            TextColor color = null;
-            Set<TextDecoration> decorations = new HashSet<>();
-
-            if (m.find()) {
-                String hex = m.group();
-                // normalize 3-digit hex
-                if (hex.length() == 4) {
-                    String shortHex = hex.substring(1);
-                    String full = "" + shortHex.charAt(0) + shortHex.charAt(0)
-                            + shortHex.charAt(1) + shortHex.charAt(1)
-                            + shortHex.charAt(2) + shortHex.charAt(2);
-                    hex = "#" + full;
-                }
-                color = TextColor.color(Integer.parseInt(hex.substring(1), 16));
-                rawText = part.replace(m.group(), "");
-            } else {
-                rawText = part;
-                Matcher matcher1 = Pattern.compile("^§([0-9a-fA-Fk-oK-ORr]).*$").matcher(part);
-                if (matcher1.find()) {
-                    char code = matcher1.group(1).charAt(0);
-                    ChatColor cc = ChatColor.getByChar(code);
-                    if (cc != null) {
-                        if (cc.isColor()) {
-                            NamedTextColor ntc = mapNamedColor(cc);
-                            if (ntc != null) color = ntc;
-                        } else {
-                            TextDecoration dec = mapDecoration(cc);
-                            if (dec != null) decorations.add(dec);
-                        }
-                    }
-                    rawText = UChatColor.stripColor(part);
-                } else {
-                    rawText = UChatColor.stripColor(part);
-                }
+    private boolean isBungeeHex(String text, int start) {
+        for (int k = 0; k < 6; k++) {
+            if (text.charAt(start + 2 + 2 * k) != '§'
+                    || Character.digit(text.charAt(start + 3 + 2 * k), 16) == -1) {
+                return false;
             }
-
-            Component comp = Component.text(rawText);
-            if (color != null) comp = comp.color(color);
-            for (TextDecoration dec : decorations) comp = comp.decorate(dec);
-
-            for (Entry<String, Boolean> fmt : lastFormats.entrySet()) {
-                try {
-                    TextDecoration d = TextDecoration.valueOf(fmt.getKey().toUpperCase());
-                    comp = comp.decorate(d);
-                } catch (Throwable ignored) {}
-            }
-
-            return comp;
-        } catch (Throwable t) {
-            return Component.text(UChatColor.stripColor(part));
         }
+        return true;
+    }
+
+    // Length of the hex value starting at start: 6 (RRGGBB), 3 (RGB) or 0.
+    private int hexLengthAt(String text, int start) {
+        int available = 0;
+        while (start + available < text.length() && available < 6
+                && Character.digit(text.charAt(start + available), 16) != -1) {
+            available++;
+        }
+        if (available >= 6) return 6;
+        if (available >= 3) return 3;
+        return 0;
     }
 
     private NamedTextColor mapNamedColor(ChatColor cc) {

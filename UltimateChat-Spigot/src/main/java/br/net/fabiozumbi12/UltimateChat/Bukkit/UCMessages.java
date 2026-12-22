@@ -489,6 +489,18 @@ public class UCMessages {
 
     @SuppressWarnings("deprecation")
     public static String formatTags(String tag, String text, Object cmdSender, Object receiver, String msg, UCChannel ch) {
+        if (tag.equals("message") && (text.contains("{ch-color}") || text.contains("{ch-name}") || text.contains("{ch-alias}"))) {
+            // Resolve the channel placeholders of the configured format itself
+            // (e.g. tags.message.format: "{ch-color}{message}") before the
+            // player message is inserted below. The early return for
+            // enable-tags-on-messages=false further down used to skip this,
+            // so the channel color never reached the message body; resolving
+            // before insertion also keeps a player typing "{ch-color}" from
+            // triggering the replacement.
+            text = text.replace("{ch-color}", UChatColor.translateAlternateColorCodes(ch.getColor()))
+                    .replace("{ch-name}", ch.getName())
+                    .replace("{ch-alias}", ch.getAlias());
+        }
         if (receiver instanceof CommandSender && tag.equals("message")) {
             text = text.replace("{message}", mention(cmdSender, (CommandSender) receiver, msg));
         } else {
@@ -500,7 +512,7 @@ public class UCMessages {
         if (tag.equals("message") && !UChat.get().getUCConfig().getBoolean("general.enable-tags-on-messages")) {
             return text;
         }
-        text = text.replace("{ch-color}", ch.getColor())
+        text = text.replace("{ch-color}", UChatColor.translateAlternateColorCodes(ch.getColor()))
                 .replace("{ch-name}", ch.getName())
                 .replace("{ch-alias}", ch.getAlias());
 
