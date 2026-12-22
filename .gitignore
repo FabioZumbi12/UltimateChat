@@ -1,8 +1,0 @@
-*/target/*
-/target
-.gitignore
-.idea/
-*.iml
-*.classpath
-.settings
-.project
