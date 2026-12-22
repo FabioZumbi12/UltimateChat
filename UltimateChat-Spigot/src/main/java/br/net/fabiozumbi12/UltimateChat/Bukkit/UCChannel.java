@@ -258,6 +258,10 @@ public class UCChannel {
             ch.removeMember(p);
         }
         UChat.get().tempChannels.remove(p);
+        // Entering/switching channel releases any tell lock, otherwise the
+        // next plain chat message would still be routed to the DM target
+        // instead of this channel (see UCListener#onChat).
+        UChat.get().tellPlayers.remove(p);
         this.members.add(p);
         return this;
     }
