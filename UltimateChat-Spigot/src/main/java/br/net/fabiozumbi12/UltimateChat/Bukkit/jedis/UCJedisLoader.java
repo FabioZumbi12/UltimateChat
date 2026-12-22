@@ -76,12 +76,13 @@ public class UCJedisLoader {
         this.channels = newChannels;
         channel = new ChatChannel(newChannels);
         poolCfg = new JedisPoolConfig();
+        // Fail fast instead of blocking async chat threads forever when the
+        // pool is exhausted (commons-pool2 waits indefinitely by default).
+        poolCfg.setMaxWaitMillis(2000);
 
         //connect
         if (connectPool()) {
-
-            psl = new PubSubListener();
-            new Thread(psl, "UltimateChat PubSub Listener").start();
+            startPubSubListener();
 
             UChat.get().getUCLogger().info("REDIS conected.");
         }
@@ -92,32 +93,37 @@ public class UCJedisLoader {
     }
     private BukkitTask reconChecker;
 
+    private JedisPool createPool() {
+        if (auth == null || auth.isEmpty()) {
+            return new JedisPool(poolCfg, ip, port, 0);
+        }
+        return new JedisPool(poolCfg, ip, port, 0, auth);
+    }
+
+    private void startPubSubListener() {
+        psl = new PubSubListener();
+        new Thread(psl, "UltimateChat PubSub Listener").start();
+    }
+
     private boolean connectPool() {
         if (this.pool == null || this.pool.isClosed()) {
-            if (auth.isEmpty()) {
-                this.pool = new JedisPool(poolCfg, ip, port, 0);
-            } else {
-                this.pool = new JedisPool(poolCfg, ip, port, 0, auth);
-            }
+            this.pool = createPool();
 
             reconChecker = Bukkit.getScheduler().runTaskLaterAsynchronously(UChat.get(), () -> {
-                Jedis jedis;
-                try{
-                    jedis = pool.getResource();
+                try (Jedis jedis = pool.getResource()) {
                     jedis.ping();
                 } catch (JedisConnectionException e) {
                     UChat.get().getUCLogger().info("REDIS connection lost, trying to reconnect...");
                     if (psl != null) psl.poison();
                     if (pool != null) pool.destroy();
-                    if (auth.isEmpty()) {
-                        this.pool = new JedisPool(poolCfg, ip, port, 0);
-                    } else {
-                        this.pool = new JedisPool(poolCfg, ip, port, 0, auth);
-                    }
+                    this.pool = createPool();
+                    startPubSubListener();
                 }
             }, 600);
-            return false;
         }
+        // The pool exists (just created or already open), so the caller can
+        // start the PubSub listener. This used to return false right after
+        // creating the pool, so the listener never started on first connect.
         return true;
     }
 
@@ -143,8 +149,7 @@ public class UCJedisLoader {
 
         if (Arrays.asList(channels).contains("tellsend")) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                Jedis jedis = pool.getResource();
-                try {
+                try (Jedis jedis = pool.getResource()) {
                     jedis.publish("tellsend", thisId + "$" + tellReceiver + "$" + fancy.toString());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
@@ -156,8 +161,7 @@ public class UCJedisLoader {
     public void sendRawMessage(UltimateFancy value) {
         if (Arrays.asList(channels).contains("generic")) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                Jedis jedis = pool.getResource();
-                try {
+                try (Jedis jedis = pool.getResource()) {
                     jedis.publish("generic", thisId + "$" + value.toString());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
@@ -170,8 +174,7 @@ public class UCJedisLoader {
 
         if (Arrays.asList(channels).contains(channel)) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
-                Jedis jedis = pool.getResource();
-                try {
+                try (Jedis jedis = pool.getResource()) {
                     jedis.publish(channel, thisId + "$" + value.toString());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
@@ -195,8 +198,9 @@ public class UCJedisLoader {
 
         @Override
         public void run() {
-            try {
-                Jedis rsc = pool.getResource();
+            // subscribe() blocks until unsubscribe; closing the Jedis after
+            // it returns hands the connection back to the pool.
+            try (Jedis rsc = pool.getResource()) {
                 rsc.subscribe(channel, channels);
             } catch (JedisException | ClassCastException ignored) {
             }
