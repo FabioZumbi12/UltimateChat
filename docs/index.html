@@ -6,199 +6,325 @@
 <title>UltimateChat — Advanced chat for Spigot, BungeeCord and Sponge</title>
 <meta name="description" content="UltimateChat is an advanced chat plugin for Spigot, BungeeCord and Sponge with rich formatting, channels, hooks and cross-server support.">
 <style>
-  :root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--muted:#9aa7b4;--accent:#3fb950;--accent2:#58a6ff}
+  :root{
+    --bg:#12100e; --bg2:#1a1714; --card:#201c18; --border:#38302a;
+    --text:#ece5db; --muted:#b8ab9a; --red:#e03a2f; --red-dark:#b02a21;
+    --green:#5fae3f; --accent:#f0a13c; --link:#f5b45a;
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
-  a{color:var(--accent2);text-decoration:none}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6}
+  a{color:var(--link);text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:920px;margin:0 auto;padding:0 20px}
-  header{padding:64px 0 36px;text-align:center}
-  header img{max-width:180px;height:auto}
-  h1{font-size:2.6rem;margin:.2em 0 .1em}
-  .tagline{color:var(--muted);font-size:1.15rem;max-width:640px;margin:0 auto}
-  .btns{margin:28px 0 8px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  .btn{display:inline-block;padding:12px 22px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:600}
-  .btn:hover{text-decoration:none;border-color:var(--accent2)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#04150a}
-  .btn.primary:hover{filter:brightness(1.1)}
-  .meta{color:var(--muted);font-size:.92rem}
-  section{padding:26px 0;border-top:1px solid var(--border)}
-  h2{font-size:1.5rem;margin:.2em 0 .6em}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
-  .card h3{margin:.1em 0 .4em;font-size:1.05rem}
-  .card p{margin:0;color:var(--muted);font-size:.95rem}
-  ul.assets{list-style:none;padding:0;margin:10px 0}
-  ul.assets li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
-  .rel{border:1px solid var(--border);border-radius:10px;padding:16px;margin:0 0 14px;background:var(--panel)}
-  .rel h3{margin:0 0 4px;font-size:1.1rem}
-  .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#9e6a03;color:#fff;vertical-align:middle;margin-left:8px}
-  .rel .date{color:var(--muted);font-size:.9rem}
-  .notes{white-space:pre-wrap;word-break:break-word;color:var(--muted);font-size:.94rem;margin-top:10px}
-  code{background:#21262d;padding:1px 6px;border-radius:6px;font-size:.92em}
-  ol li{margin:.35em 0}
-  footer{padding:30px 0 50px;border-top:1px solid var(--border);color:var(--muted);text-align:center;font-size:.92rem}
-  .links{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header.hero{background:
+      radial-gradient(ellipse at 50% -20%,rgba(224,58,47,.28),transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    border-bottom:1px solid var(--border);padding:64px 0 48px;text-align:center}
+  .logo{font-size:clamp(2.4rem,7vw,4rem);font-weight:800;letter-spacing:.5px;margin:0}
+  .logo .red{color:var(--red)}
+  .tagline{color:var(--muted);font-size:clamp(1rem,2.6vw,1.25rem);
+    max-width:680px;margin:14px auto 26px}
+  .badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:30px}
+  .badges a{border:1px solid var(--border);background:var(--card);color:var(--text);
+    padding:7px 16px;border-radius:999px;font-size:.92rem;font-weight:600}
+  .badges a:hover{border-color:var(--red);text-decoration:none}
+  .download-box{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:26px;max-width:640px;margin:0 auto}
+  .btn{display:inline-block;background:var(--red);color:#fff;font-weight:700;
+    padding:14px 30px;border-radius:10px;font-size:1.08rem;border:none;cursor:pointer}
+  .btn:hover{background:var(--red-dark);text-decoration:none}
+  .btn.secondary{background:transparent;border:1px solid var(--border);color:var(--text);
+    padding:11px 22px;font-size:.98rem}
+  .btn.secondary:hover{border-color:var(--accent)}
+  .rel-meta{color:var(--muted);margin-top:12px;font-size:.95rem}
+  .rel-meta .tag{color:var(--accent);font-weight:700}
+  .addons{margin-top:18px;border-top:1px dashed var(--border);padding-top:14px;text-align:left}
+  .addons h3{margin:0 0 8px;font-size:.95rem;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em}
+  .addons ul{list-style:none;margin:0;padding:0}
+  .addons li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);font-size:.95rem;flex-wrap:wrap}
+  .addons .size{color:var(--muted)}
+  section{padding:44px 0 8px}
+  h2{font-size:1.6rem;margin:0 0 18px}
+  h2 .bar{color:var(--red)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .feature{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .feature h3{margin:0 0 6px;font-size:1.05rem}
+  .feature p{margin:0;color:var(--muted);font-size:.95rem}
+  .compat,.install{background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:20px 24px}
+  .compat ul,.install ol{margin:6px 0;padding-left:22px;color:var(--muted)}
+  .compat strong,.install strong{color:var(--text)}
+  code{background:#0c0a09;border:1px solid var(--border);border-radius:5px;
+    padding:1px 6px;font-size:.9em}
+  .release{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:18px 22px;margin-bottom:14px}
+  .release h3{margin:0;font-size:1.1rem;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+  .release .date{color:var(--muted);font-size:.88rem;font-weight:400}
+  .pre{color:var(--accent);border:1px solid var(--accent);border-radius:999px;
+    padding:0 9px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .notes{color:var(--muted);font-size:.94rem;margin-top:10px;white-space:pre-wrap;
+    word-break:break-word;max-height:220px;overflow:auto}
+  .notes h4{color:var(--text);margin:12px 0 4px;font-size:.98rem}
+  .muted{color:var(--muted)}
+  footer{border-top:1px solid var(--border);margin-top:52px;padding:26px 0 40px;
+    color:var(--muted);font-size:.9rem;text-align:center}
+
+  .download-box{max-width:860px}
+  .downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;text-align:left}
+  .dl-card{border:1px solid var(--border);border-radius:12px;padding:20px;background:rgba(255,255,255,.02)}
+  .dl-card h3{margin:0 0 4px;font-size:1rem;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dl-card .btn{width:100%;text-align:center;margin-top:14px;word-break:break-all}
+  .stable{color:var(--green);border:1px solid var(--green);border-radius:999px;
+    padding:0 9px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .dl-card .addons{margin-top:14px}
+  @media (max-width:560px){.download-box{padding:20px 16px}.btn{width:100%}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <img src="https://media.forgecdn.net/attachments/123/595/uchat.png" alt="UltimateChat logo">
-    <h1>UltimateChat</h1>
-    <p class="tagline">Ultimate and advanced chat plugin for Spigot, BungeeCord and Sponge — rich formatting, channels, hooks and cross-server support.</p>
-    <div class="btns" id="download-box">
-      <a class="btn primary" href="https://github.com/FabioZumbi12/UltimateChat/releases">⬇ Download latest build</a>
-      <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/wiki">📖 Wiki</a>
-      <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat">GitHub</a>
-      <a class="btn" href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>
-      <a class="btn" href="https://discord.gg/VHTwk53">💬 Discord</a>
-    </div>
-    <p class="meta" id="download-meta">Builds are published to GitHub Releases.</p>
-    <div id="extra-assets"></div>
-  </header>
 
-  <section>
-    <h2>Features</h2>
-    <div class="grid">
-      <div class="card"><h3>💬 Channels &amp; formatting</h3><p>Multiple chat channels with rich, per-group formatting, colors and click/hover components.</p></div>
-      <div class="card"><h3>🌐 Cross-server chat</h3><p>BungeeCord and Redis support to sync chat across your whole network.</p></div>
-      <div class="card"><h3>🎮 Discord integration</h3><p>Discord configuration, webhooks and in-game group ↔ Discord role sync.</p></div>
-      <div class="card"><h3>🔌 Hooks</h3><p>Soft-depends on PlaceholderAPI, Vault, Essentials, mcMMO, SimpleClans, Factions, dynmap and more.</p></div>
-      <div class="card"><h3>🧩 Developer API</h3><p>Published on Maven Central — add UltimateChat as a dependency in Maven or Gradle.</p></div>
-      <div class="card"><h3>🖥️ Multi-platform</h3><p>Builds for Spigot/Paper, BungeeCord and Sponge from the same project.</p></div>
-    </div>
-  </section>
+<header class="hero">
+  <div class="wrap">
+    <h1 class="logo">Ultimate<span class="red">Chat</span></h1>
+    <p class="tagline">Ultimate and advanced chat for <strong>Spigot, BungeeCord and Sponge</strong> — rich formatting, channels, hooks and cross-server support.</p>
 
-  <section>
-    <h2>Compatibility</h2>
-    <p>Spigot/Paper servers (<code>api-version: 1.13</code> and newer), BungeeCord proxies and Sponge. Optional hooks activate automatically when the hooked plugin is present.</p>
-  </section>
-
-  <section>
-    <h2>Quick install</h2>
-    <ol>
-      <li>Download the latest <code>UltimateChat-*.jar</code> above.</li>
-      <li>Drop it into your server's <code>plugins/</code> folder (or proxy <code>plugins/</code> for BungeeCord).</li>
-      <li>Restart the server and configure channels and formats — see the <a href="https://github.com/FabioZumbi12/UltimateChat/wiki">wiki</a> for commands, permissions and channel setup.</li>
-    </ol>
-  </section>
-
-  <section>
-    <h2>Changelog</h2>
-    <div id="changelog">
-      <p class="meta">Loading releases… If this does not load, see the <a href="https://github.com/FabioZumbi12/UltimateChat/releases">releases page</a>.</p>
-    </div>
-  </section>
-
-  <footer>
-    <div class="links">
-      <a href="https://github.com/FabioZumbi12/UltimateChat/wiki">Wiki</a>
-      <a href="https://github.com/FabioZumbi12/UltimateChat/releases">Releases</a>
-      <a href="https://github.com/FabioZumbi12/UltimateChat/issues">Issues</a>
+    <nav class="badges">
+      <a href="https://github.com/FabioZumbi12/UltimateChat/wiki">📖 Wiki</a>
+      <a href="https://github.com/FabioZumbi12/UltimateChat">🐙 GitHub</a>
+      <a href="https://github.com/FabioZumbi12/UltimateChat/issues">🐞 Issues</a>
+      <a href="https://discord.gg/VHTwk53">💬 Discord</a>
       <a href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>
       <a href="https://dev.bukkit.org/projects/uchat">Bukkit</a>
       <a href="https://ore.spongepowered.org/FabioZumbi12/UltimateChat">Sponge (Ore)</a>
       <a href="https://www.curseforge.com/minecraft/bukkit-plugins/uchat">CurseForge</a>
-      <a href="https://discord.gg/VHTwk53">Discord</a>
       <a href="https://central.sonatype.com/artifact/io.github.fabiozumbi12.UltimateChat/UltimateChat-Spigot">Maven Central</a>
+    </nav>
+
+    <div class="download-box" id="download-box">
+      <!-- Static fallback, replaced by live data when the GitHub API answers -->
+      <div class="downloads" id="downloads">
+        <div class="dl-card">
+          <h3>Latest release <span class="stable">Release</span></h3>
+          <p class="rel-meta">Stable build for production servers.</p>
+          <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/releases/latest">⬇ Download stable</a>
+        </div>
+        <div class="dl-card">
+          <h3>Latest pre-release <span class="pre">Pre-release</span></h3>
+          <p class="rel-meta">Newest SNAPSHOT build, straight from master.</p>
+          <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/releases">⬇ Download pre-release</a>
+        </div>
+      </div>
+      <p class="rel-meta" id="rel-meta">Fetching the latest builds from GitHub Releases…</p>
     </div>
-    <p>UltimateChat by FabioZumbi12 — open source on GitHub.</p>
-  </footer>
-</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2><span class="bar">▸</span> Key features</h2>
+    <div class="grid">
+      <div class="feature"><h3>💬 Channels &amp; formatting</h3>
+        <p>Multiple chat channels with rich, per-group formatting, colors and
+           click/hover components.</p></div>
+      <div class="feature"><h3>🌐 Cross-server chat</h3>
+        <p>BungeeCord and Redis support to sync chat across your whole network.</p></div>
+      <div class="feature"><h3>🎮 Discord integration</h3>
+        <p>Discord configuration, webhooks and in-game group ↔ Discord role sync.</p></div>
+      <div class="feature"><h3>🔌 Hooks everywhere</h3>
+        <p>Soft-depends on PlaceholderAPI, Vault, Essentials, mcMMO, SimpleClans,
+           Factions, dynmap and more — hooks activate automatically when present.</p></div>
+      <div class="feature"><h3>🧩 Developer API</h3>
+        <p>Published on Maven Central — add UltimateChat as a dependency
+           in Maven or Gradle.</p></div>
+      <div class="feature"><h3>🖥️ Multi-platform</h3>
+        <p>Builds for Spigot/Paper, BungeeCord and Sponge from the same project.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="bar">▸</span> Compatibility</h2>
+    <div class="compat">
+      <ul>
+        <li><strong>Spigot / Paper:</strong> servers with <code>api-version: 1.13</code> and newer.</li>
+        <li><strong>BungeeCord:</strong> install on the proxy for network-wide channels.</li>
+        <li><strong>Sponge:</strong> universal jar, also published on
+          <a href="https://ore.spongepowered.org/FabioZumbi12/UltimateChat">Ore</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="bar">▸</span> Quick install</h2>
+    <div class="install">
+      <ol>
+        <li>Download the <code>UltimateChat-*.jar</code> above.</li>
+        <li>Drop it into your server's <code>plugins/</code> folder
+            (or the proxy <code>plugins/</code> for BungeeCord).</li>
+        <li>Restart the server and follow the
+          <a href="https://github.com/FabioZumbi12/UltimateChat/wiki">wiki</a> for channels,
+          commands and permissions.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="bar">▸</span> Changelog</h2>
+    <div id="changelog">
+      <p class="muted">Loading recent releases…
+        If this does not load, see the
+        <a href="https://github.com/FabioZumbi12/UltimateChat/releases">releases page on GitHub</a>.</p>
+    </div>
+    <p><a class="btn secondary" href="https://github.com/FabioZumbi12/UltimateChat/releases">All releases on GitHub →</a></p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    UltimateChat by
+    <a href="https://github.com/FabioZumbi12">FabioZumbi12</a> ·
+    <a href="https://github.com/FabioZumbi12/UltimateChat/wiki">Wiki</a> ·
+    <a href="https://github.com/FabioZumbi12/UltimateChat/issues">Issues</a> ·
+    <a href="https://discord.gg/VHTwk53">Discord</a> ·
+    This page updates itself from
+    <a href="https://github.com/FabioZumbi12/UltimateChat/releases">GitHub Releases</a>.
+  </div>
+</footer>
 
 <script>
-"use strict";
-var API = "https://api.github.com/repos/FabioZumbi12/UltimateChat/releases?per_page=30";
+(function(){
+  "use strict";
+  var API = "https://api.github.com/repos/FabioZumbi12/UltimateChat/releases?per_page=100";
+  var RELEASES_URL = "https://github.com/FabioZumbi12/UltimateChat/releases";
 
-function esc(s){
-  return String(s == null ? "" : s)
-    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
-    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-}
-// Minimal, safe markdown: escape first, then bold/code and links to github.com only.
-function md(s){
-  var out = esc(s);
-  out = out.replace(/\[([^\]]+)\]\((https:\/\/github\.com\/[^)\s]+)\)/g,
-    '<a href="$2" rel="noopener">$1</a>');
-  out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
-  return out;
-}
-function fmtSize(n){
-  if (!n && n !== 0) return "";
-  if (n < 1024) return n + " B";
-  if (n < 1048576) return (n/1024).toFixed(1) + " KB";
-  return (n/1048576).toFixed(2) + " MB";
-}
-function pickMainJar(assets){
-  var jars = (assets || []).filter(function(a){ return /\.jar$/i.test(a.name); });
-  if (!jars.length) return null;
-  var main = jars.filter(function(a){ return /^UltimateChat-/i.test(a.name); });
-  return (main.length ? main : jars)[0];
-}
-function latestRelease(releases){
-  var list = (releases || []).filter(function(r){ return !r.draft; });
-  return list.length ? list[0] : null;
-}
-function render(releases){
-  var box = document.getElementById("download-box");
-  var meta = document.getElementById("download-meta");
-  var extra = document.getElementById("extra-assets");
-  var log = document.getElementById("changelog");
-  var latest = latestRelease(releases);
-  if (latest) {
-    var jar = pickMainJar(latest.assets);
-    if (jar) {
-      box.innerHTML =
-        '<a class="btn primary" href="' + esc(jar.browser_download_url) + '">⬇ Download ' + esc(jar.name) + '</a>' +
-        '<a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/wiki">📖 Wiki</a>' +
-        '<a class="btn" href="https://github.com/FabioZumbi12/UltimateChat">GitHub</a>' +
-        '<a class="btn" href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>' +
-        '<a class="btn" href="https://discord.gg/VHTwk53">💬 Discord</a>';
-    }
-    meta.textContent = "Latest build: " + (latest.name || latest.tag_name) +
-      (latest.prerelease ? " (pre-release)" : "") + " · " +
-      new Date(latest.published_at).toLocaleDateString("en-US",
-        {year:"numeric",month:"short",day:"numeric"});
-    var others = (latest.assets || []).filter(function(a){ return !jar || a.id !== jar.id; });
-    if (others.length) {
-      extra.innerHTML = '<ul class="assets">' + others.map(function(a){
-        return '<li><a href="' + esc(a.browser_download_url) + '">' + esc(a.name) +
-               '</a><span class="meta">' + fmtSize(a.size) + '</span></li>';
-      }).join("") + "</ul>";
-    }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
-  var recent = (releases || []).filter(function(r){ return !r.draft; }).slice(0, 10);
-  if (recent.length) {
-    log.innerHTML = recent.map(function(r){
-      return '<article class="rel"><h3><a href="' + esc(r.html_url) + '">' +
-        esc(r.name || r.tag_name) + "</a>" +
-        (r.prerelease ? '<span class="badge">pre-release</span>' : "") +
-        '</h3><div class="date">' + esc(r.tag_name) + " · " +
-        new Date(r.published_at).toLocaleDateString("en-US",
-          {year:"numeric",month:"short",day:"numeric"}) + "</div>" +
-        (r.body ? '<div class="notes">' + md(r.body) + "</div>" : "") +
-        "</article>";
-    }).join("");
+  function fmtDate(iso){
+    var d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleDateString("en-US",
+      {year:"numeric",month:"short",day:"numeric"});
   }
-}
-function fallback(){
-  document.getElementById("changelog").innerHTML =
-    '<p class="meta">Could not load releases from the GitHub API right now. ' +
-    'See the <a href="https://github.com/FabioZumbi12/UltimateChat/releases">releases page</a> ' +
-    'for downloads and changelog.</p>';
-}
-if (typeof fetch === "function" && typeof document !== "undefined" && document.getElementById("changelog")) {
-  fetch(API, {headers: {"Accept": "application/vnd.github+json"}})
-    .then(function(res){ if (!res.ok) throw new Error(res.status); return res.json(); })
-    .then(render)
+  function fmtSize(bytes){
+    if(!bytes && bytes !== 0) return "";
+    return bytes > 1048576 ? (bytes/1048576).toFixed(1) + " MB"
+                           : Math.round(bytes/1024) + " KB";
+  }
+  // Minimal, safe markdown: escape everything first, then re-introduce a
+  // few constructs (headings, bold, italic, code, links to github.com only).
+  function renderNotes(md){
+    if(!md) return "";
+    var lines = esc(md).split(/\r?\n/), out = [], inCode = false;
+    for(var i=0;i<lines.length;i++){
+      var line = lines[i];
+      if(/^```/.test(line)){ inCode = !inCode; continue; }
+      if(inCode){ out.push(line); continue; }
+      line = line
+        .replace(/^#{1,6}\s+(.*)$/, "<h4>$1</h4>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+        .replace(/_([^_\n]+)_/g, "<em>$1</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\[([^\]]+)\]\((https:\/\/github\.com\/[^)\s]+)\)/g,
+                 '<a href="$2" rel="noopener">$1</a>');
+      out.push(line);
+    }
+    return out.join("\n").trim();
+  }
+  function isMainJar(name){
+    return /^UltimateChat-.*\.jar$/i.test(name) && !/-addon\.jar$/i.test(name);
+  }
+
+  function fallback(){
+    document.getElementById("rel-meta").innerHTML =
+      'Latest builds are published on ' +
+      '<a href="' + RELEASES_URL + '">GitHub Releases</a> ' +
+      '(<a href="' + RELEASES_URL + '/latest">latest stable</a>).';
+    document.getElementById("changelog").innerHTML =
+      '<p class="muted">Could not load the changelog from the GitHub API right now — ' +
+      'see the <a href="' + RELEASES_URL + '">releases page</a> for full notes.</p>';
+  }
+  function pickLatest(published, prerelease){
+    for(var i=0;i<published.length;i++){
+      if(!!published[i].prerelease === prerelease) return published[i];
+    }
+    return null;
+  }
+  function renderCard(rel, kind){
+    var badge = kind === "stable"
+      ? '<span class="stable">Release</span>'
+      : '<span class="pre">Pre-release</span>';
+    var title = kind === "stable" ? "Latest release" : "Latest pre-release";
+    if(!rel){
+      return '<div class="dl-card"><h3>' + title + ' ' + badge + '</h3>' +
+        '<p class="rel-meta">No ' + (kind === "stable" ? "stable release" : "pre-release") +
+        ' published yet — see <a href="' + RELEASES_URL + '">all releases</a>.</p></div>';
+    }
+    var assets = (rel.assets || []).filter(function(a){ return /\.jar$/i.test(a.name); });
+    var main = assets.filter(function(a){ return isMainJar(a.name); })[0] || assets[0];
+    var addons = assets.filter(function(a){ return a !== main; });
+    var html = '<div class="dl-card"><h3>' + title + ' ' + badge + '</h3>' +
+      '<p class="rel-meta"><span class="tag">' + esc(rel.name || rel.tag_name) + '</span>' +
+      ' · ' + esc(fmtDate(rel.published_at)) +
+      (main ? ' · ' + esc(fmtSize(main.size)) : '') +
+      ' · <a href="' + esc(rel.html_url) + '">release notes</a></p>';
+    if(main){
+      html += '<a class="btn" href="' + esc(main.browser_download_url) + '">⬇ ' +
+              esc(main.name) + '</a>';
+    } else {
+      html += '<a class="btn" href="' + esc(rel.html_url) + '">⬇ View release</a>';
+    }
+    if(addons.length){
+      html += '<div class="addons"><h3>Other files (same release)</h3><ul>' +
+        addons.map(function(a){
+          return '<li><a href="' + esc(a.browser_download_url) + '">' + esc(a.name) +
+                 '</a><span class="size">' + esc(fmtSize(a.size)) + '</span></li>';
+        }).join("") + '</ul></div>';
+    }
+    return html + '</div>';
+  }
+
+  fetch(API, {headers:{"Accept":"application/vnd.github+json"}})
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(releases){
+      if(!Array.isArray(releases) || !releases.length) throw new Error("empty");
+      // Builds from master are pre-releases (SNAPSHOT) and can bury the last
+      // stable release far down the list, so fetch 100 and pick the newest
+      // of each kind separately.
+      var published = releases.filter(function(r){ return !r.draft; });
+      if(!published.length) throw new Error("no published releases");
+      var stable = pickLatest(published, false);
+      var pre = pickLatest(published, true);
+
+      var cards = "";
+      if(stable) cards += renderCard(stable, "stable");
+      if(pre && pre !== stable) cards += renderCard(pre, "pre");
+      if(!stable && !pre) throw new Error("no releases");
+      if(!stable) cards += renderCard(null, "stable");
+      if(!pre) cards += renderCard(null, "pre");
+      document.getElementById("downloads").innerHTML = cards;
+      document.getElementById("rel-meta").innerHTML =
+        'Stable builds come from version tags; pre-releases are SNAPSHOT builds ' +
+        'from master. All builds on <a href="' + RELEASES_URL + '">GitHub Releases</a>.';
+
+      document.getElementById("changelog").innerHTML =
+        published.slice(0, 10).map(function(r){
+        return '<article class="release"><h3>' +
+          '<a href="' + esc(r.html_url) + '">' + esc(r.name || r.tag_name) + '</a>' +
+          (r.prerelease ? '<span class="pre">pre-release</span>'
+                        : '<span class="stable">release</span>') +
+          '<span class="date">' + esc(fmtDate(r.published_at)) + '</span></h3>' +
+          '<div class="notes">' + renderNotes(r.body) + '</div></article>';
+      }).join("");
+    })
     .catch(fallback);
-}
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {esc: esc, md: md, fmtSize: fmtSize, pickMainJar: pickMainJar,
-                    latestRelease: latestRelease};
-}
+})();
 </script>
 </body>
 </html>
