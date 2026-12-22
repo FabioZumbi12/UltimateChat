@@ -51,6 +51,8 @@
       <a class="btn primary" href="https://github.com/FabioZumbi12/UltimateChat/releases">⬇ Download latest build</a>
       <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/wiki">📖 Wiki</a>
       <a class="btn" href="https://github.com/FabioZumbi12/UltimateChat">GitHub</a>
+      <a class="btn" href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>
+      <a class="btn" href="https://discord.gg/VHTwk53">💬 Discord</a>
     </div>
     <p class="meta" id="download-meta">Builds are published to GitHub Releases.</p>
     <div id="extra-assets"></div>
@@ -97,6 +99,9 @@
       <a href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>
       <a href="https://dev.bukkit.org/projects/uchat">Bukkit</a>
       <a href="https://ore.spongepowered.org/FabioZumbi12/UltimateChat">Sponge (Ore)</a>
+      <a href="https://www.curseforge.com/minecraft/bukkit-plugins/uchat">CurseForge</a>
+      <a href="https://discord.gg/VHTwk53">Discord</a>
+      <a href="https://central.sonatype.com/artifact/io.github.fabiozumbi12.UltimateChat/UltimateChat-Spigot">Maven Central</a>
     </div>
     <p>UltimateChat by FabioZumbi12 — open source on GitHub.</p>
   </footer>
@@ -148,7 +153,9 @@ function render(releases){
       box.innerHTML =
         '<a class="btn primary" href="' + esc(jar.browser_download_url) + '">⬇ Download ' + esc(jar.name) + '</a>' +
         '<a class="btn" href="https://github.com/FabioZumbi12/UltimateChat/wiki">📖 Wiki</a>' +
-        '<a class="btn" href="https://github.com/FabioZumbi12/UltimateChat">GitHub</a>';
+        '<a class="btn" href="https://github.com/FabioZumbi12/UltimateChat">GitHub</a>' +
+        '<a class="btn" href="https://www.spigotmc.org/resources/uchat.23767/">SpigotMC</a>' +
+        '<a class="btn" href="https://discord.gg/VHTwk53">💬 Discord</a>';
     }
     meta.textContent = "Latest build: " + (latest.name || latest.tag_name) +
       (latest.prerelease ? " (pre-release)" : "") + " · " +
