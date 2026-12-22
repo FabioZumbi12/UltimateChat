@@ -49,7 +49,7 @@ public class UChatBungee implements PluginMessageListener, Listener {
         ByteArrayDataOutput out = ByteStreams.newDataOutput();
         out.writeUTF(UChat.get().getUCConfig().getString("bungee.server-id"));
         out.writeUTF(ch.getAlias());
-        out.writeUTF(text.toString());
+        out.writeUTF(text.toJson());
 
         Player p = Iterables.getFirst(Bukkit.getOnlinePlayers(), null);
         try {
@@ -95,6 +95,6 @@ public class UChatBungee implements PluginMessageListener, Listener {
                 }
             }
         }
-        Bukkit.getConsoleSender().sendMessage(UCUtil.colorize("&7Bungee message to channel " + chan.getName() + " from: " + id));
+        Bukkit.getConsoleSender().sendMessage(UCUtil.colorize("&7Bungee message to channel " + chan.getName() + " from: " + id + ": ") + UltimateFancy.jsonToPlainText(json));
     }
 }

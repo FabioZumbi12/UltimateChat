@@ -138,14 +138,14 @@ public class UCJedisLoader {
             }
         }
 
-        fancy.appendString(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toString());
+        fancy.appendString(UCMessages.sendMessage(sender, tellReceiver, msg, new UCChannel("tell")).toJson());
         tellPlayers.put(tellReceiver, sender.getName());
 
         if (Arrays.asList(channels).contains("tellsend")) {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
                 Jedis jedis = pool.getResource();
                 try {
-                    jedis.publish("tellsend", thisId + "$" + tellReceiver + "$" + fancy.toString());
+                    jedis.publish("tellsend", thisId + "$" + tellReceiver + "$" + fancy.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }
@@ -158,7 +158,7 @@ public class UCJedisLoader {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
                 Jedis jedis = pool.getResource();
                 try {
-                    jedis.publish("generic", thisId + "$" + value.toString());
+                    jedis.publish("generic", thisId + "$" + value.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }
@@ -172,7 +172,7 @@ public class UCJedisLoader {
             Bukkit.getScheduler().runTaskAsynchronously(UChat.get(), () -> {
                 Jedis jedis = pool.getResource();
                 try {
-                    jedis.publish(channel, thisId + "$" + value.toString());
+                    jedis.publish(channel, thisId + "$" + value.toJson());
                 } catch (JedisConnectionException e) {
                     e.printStackTrace();
                 }

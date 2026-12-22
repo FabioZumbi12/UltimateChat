@@ -34,6 +34,8 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.slf4j.Logger;
 
 import java.io.*;
@@ -81,7 +83,20 @@ public class UCProxy {
         } catch (IOException ex) {
             ex.printStackTrace();
         }
+        logger.info("[{}][{}] {}", id, ch, toPlainText(json));
         sendMessage(ch, json, id);
+    }
+
+    private static String toPlainText(String json) {
+        try {
+            return PlainTextComponentSerializer.plainText()
+                    .serialize(GsonComponentSerializer.gson().deserialize(json))
+                    .replace('\n', ' ').replace('\r', ' ');
+        } catch (Exception ex) {
+            // Not a valid component (e.g. payload from an old/broken sender):
+            // log it raw so it stays visible instead of disappearing.
+            return String.valueOf(json).replace('\n', ' ').replace('\r', ' ');
+        }
     }
 
     public void sendMessage(String ch, String json, String id) {
