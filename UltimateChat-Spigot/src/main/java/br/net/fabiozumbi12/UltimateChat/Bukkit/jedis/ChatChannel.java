@@ -32,6 +32,7 @@ import br.net.fabiozumbi12.UltimateChat.Bukkit.util.UCPerms;
 import br.net.fabiozumbi12.UltimateChat.Bukkit.util.UCUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPubSub;
 
 import java.util.Arrays;
@@ -77,10 +78,14 @@ public class ChatChannel extends JedisPubSub {
 
                     Player play = Bukkit.getPlayer(tellrec);
                     if (play == null) {
-                        UChat.get().getJedis().getPool().getResource().publish("tellresponse", thisId + "@" + tellrec + "@false");
+                        try (Jedis jedis = UChat.get().getJedis().getPool().getResource()) {
+                            jedis.publish("tellresponse", thisId + "@" + tellrec + "@false");
+                        }
                         return;
                     } else {
-                        UChat.get().getJedis().getPool().getResource().publish("tellresponse", thisId + "@" + tellrec + "@true@" + messagef.replace("@", ""));
+                        try (Jedis jedis = UChat.get().getJedis().getPool().getResource()) {
+                            jedis.publish("tellresponse", thisId + "@" + tellrec + "@true@" + messagef.replace("@", ""));
+                        }
                     }
                     UChat.get().getJedis().tellPlayers.remove(tellrec);
                     Bukkit.getConsoleSender().sendMessage(UCUtil.colorize("&7Private message from server " + id + " to player " + tellrec));
